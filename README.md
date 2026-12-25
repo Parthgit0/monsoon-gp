@@ -1,4 +1,9 @@
 # Monsoon GP
+
+**Play: https://parthgit0.github.io/monsoon-gp/**
+
+![Six bikes on a wet track](public/cover.jpg)
+
 A browser motorbike race on the Buddh circuit, just after the rain: you against five others, two laps.
 
 - `npm run dev` plays it at http://localhost:5210
@@ -6,6 +11,7 @@ A browser motorbike race on the Buddh circuit, just after the rain: you against 
 - `node tools/human.mjs` rides like a person: late, clumsy, keys only. Use it to judge how hard the game is
 - `node tools/ride.mjs [desk|phone|speed|race]` plays it as a person would; `node tools/shots.mjs` takes pictures
 - `node tools/race.mjs` runs whole races without drawing, to judge how hard the rivals are; `node tools/cover.mjs` checks that nothing lies on the road
+- `node tools/clip.mjs` and `python3 tools/clip_music.py` film it for sharing
 - `npm run track` rebuilds the track from the map
 
 Where things are: `src/ride.js` how the bike rides, `src/track.js` the circuit, `src/land.js` everything round it, `src/life.js` the people beside it, `src/pack.js` the rivals, `src/replay.js` the replay, `src/machine.js` and `src/body.js` bike and rider, `src/main.js` cameras, controls and laps.
