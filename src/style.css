@@ -14,3 +14,7 @@
 @media (max-height: 460px) { .menu h1 { font-size: 46px; } .menu p { font-size: 16px; margin-bottom: 12px; } .menu .keys { margin-top: 10px; } .menu .fine { margin-top: 6px; } .touch .map { width: 54px; } .say { top: 10%; font-size: 24px; } .pad .brake { bottom: 104px; width: 92px; height: 92px; } }
 @media (max-width: 560px) and (orientation: portrait) { .touch .lean { bottom: 104px; } .menu { background: #0d0a28a6; } .pad .brake { bottom: 150px; } }
 .menu .again.off { display: none; }
+
+.time .place { display: block; font-size: 74px; font-weight: 800; font-style: italic; line-height: .9; margin-bottom: 8px; } .time .place:empty { display: none; } .time .place::after { content: '/6'; font-size: 32px; opacity: .85; margin-left: 2px; } .time span { white-space: pre; line-height: 1.35; }
+.lights { position: absolute; top: 15%; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; padding: 10px 14px; background: #0b0b0ecc; border-radius: 8px; } .lights i { width: 34px; height: 34px; border-radius: 50%; background: #2a1214; } .lights i.on { background: #ff2a2a; box-shadow: 0 0 22px #ff2a2a; }
+@media (max-height: 460px) { .time .place { font-size: 48px; margin-bottom: 4px; } .time .place::after { font-size: 22px; } .time b { font-size: 26px; } .time span { font-size: 13px; } .lights i { width: 24px; height: 24px; } }

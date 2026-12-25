@@ -36,3 +36,10 @@ export function skin(f, lo, n, C) {
   const nor = [], e = C * .4; for (let i = 0; i < pos.length; i += 3) { const [x, y, z] = [pos[i], pos[i + 1], pos[i + 2]], g = V(f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), f(x, y, z + e) - f(x, y, z - e)).normalize(); nor.push(g.x, g.y, g.z); } return { pos, nor, ix };
 }
 const AX = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]]];
+
+/** The same shape with fewer triangles, for bikes seen from a few metres off: points that share a small cube, and face the same way, become one. */
+export function thin(g, C) {
+  const p = g.attributes.position, n = g.attributes.normal, N = p.count, id = new Int32Array(N), M = new Map(), keep = [], q = v => Math.round(v / C) + 512, f = v => Math.round(v * 1.2) + 1; for (let i = 0; i < N; i++) { const k = ((q(p.getX(i)) * 1024 + q(p.getY(i))) * 1024 + q(p.getZ(i))) * 27 + f(n.getX(i)) * 9 + f(n.getY(i)) * 3 + f(n.getZ(i)); let j = M.get(k); if (j === undefined) { M.set(k, j = keep.length); keep.push(i); } id[i] = j; }
+  const o = new THREE.BufferGeometry(), ix = [], src = g.index, T = src ? src.count : N; for (let i = 0; i < T; i += 3) { const [a, b, c] = [0, 1, 2].map(j => id[src ? src.getX(i + j) : i + j]); if (a !== b && b !== c && a !== c) ix.push(a, b, c); }
+  for (const [k, a] of Object.entries(g.attributes)) { const z = a.itemSize, A = new a.array.constructor(keep.length * z); keep.forEach((i, j) => { for (let e = 0; e < z; e++) A[j * z + e] = a.array[i * z + e]; }); o.setAttribute(k, new THREE.BufferAttribute(A, z, a.normalized)); } o.setIndex(ix); return o;
+}
