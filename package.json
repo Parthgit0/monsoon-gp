@@ -1,0 +1,10 @@
+{
+  "name": "knee-down",
+  "private": true,
+  "license": "MIT",
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": { "dev": "vite --open", "build": "vite build", "test": "node tools/ride.mjs", "track": "python3 tools/track.py" },
+  "dependencies": { "three": "^0.188.0" },
+  "devDependencies": { "playwright-core": "^1.66.1", "vite": "^8.4.5" }
+}
