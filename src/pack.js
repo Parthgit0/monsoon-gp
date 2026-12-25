@@ -8,7 +8,7 @@ export const TEAMS = [
   { name: 'KAVERI', rider: 'NAAG', no: '17', a: '#0b5a3c', b: '#d8e34a', c: '#f4f1ea', d: '#052a1c' },
   { name: 'TIFFIN', rider: 'ROCKET', no: '54', a: '#17171b', b: '#f7c52b', c: '#f4f1ea', d: '#8d9298' },
 ];
-export const LAPS = 2, PACE = { easy: .815, normal: .77, pro: .9 };
+export const LAPS = 2, PACE = { easy: .815, normal: .77, hard: .75, pro: .9 };
 const gap = (a, b) => { const d = R.wrap(a - b); return d > R.LEN / 2 ? d - R.LEN : d; };
 /** The place on the grid; 0 is the front. */
 export const slot = i => ({ s: -9.6 - 9 * i, o: ((i % 3) - 1) * 3.6 });

@@ -4,25 +4,27 @@ import { clamp, lerp, damp } from './data.js'; import * as R from './track.js';
 export const G = 9.81, GRIP = 1.55 /* sideways g the tyres hold: a lean of 57° */, STOP = 9.6 /* braking, m/s² */, PULL = 10.2 /* more than this and the front wheel lifts */, POWER = 890 /* W per kg, bike and rider */, DRAG = .00109;
 export const GEARS = [0, 34, 47, 59, 71, 83, 97]; // where each gear runs out, m/s
 export const REACH = Math.atan(GRIP);
+/** How much the bike helps. near: how far past a safe speed it lets you go before it brakes for you; share: how much of a bend it holds by itself; pull: how firmly it keeps to the road, hands off and hands on; edge: how far over the edge it lets you wander, m. Pro has none of this. */
+export const HELP = { easy: { near: .93, share: .58, pull: [1.5, 3.4], edge: 0 }, normal: { near: 1.3, share: .2, pull: [1, 2.7], edge: 4.5 }, hard: { near: 1.85, share: 0, pull: [.35, 2.3], edge: 9 } };
 export class Ride {
   constructor(say = () => {}) { this.say = say; this.level = 'easy'; this.put(-12); }
   put(s, o = 0, v = 0) { const p = R.at(s, o); Object.assign(this, { x: p.x, z: p.z, y: p.y, yaw: p.yaw, v, lean: 0, leanV: 0, side: 0, sideV: 0, pitch: 0, brake: 0, gas: 0, long: 0, gear: 1, rpm: .2, cut: 0, use: 0, front: 0, hot: 0, down: 0, off: 0, scrape: 0, slope: 0, wall: 0, ground: 'road', steer: 0 }); this.i = -1; this.where(); }
   where() { const q = R.locate(this.x, this.z, this.i, this.q ??= {}); this.i = q.i; this.s = q.s; this.o = q.o; }
-  get help() { return this.level !== 'pro'; }
+  get help() { return HELP[this.level]; }
   /** I: { gas 0..1, brake 0..1, steer -1..1 } */
   update(dt, I) {
     if (this.down) return this.slideOn(dt);
     const w = R.val(R.T.w, this.s), a = Math.abs(this.o), was = this.ground; this.ground = a < w ? 'road' : a < w + 1.5 ? 'kerb' : a < w + 4.5 ? 'apron' : 'grass';
-    if (this.help) { const v = this.v, near = this.level === 'easy' ? .93 : 1.3; let over = 0; for (let q = 0; q < 300; q += q < 40 ? 5 : 15) over = Math.max(over, v - Math.sqrt(R.val(R.T.safe, this.s + q) ** 2 * near + 2 * 9.5 * Math.max(0, q - v * .12))); this.eased = over > 0; if (over > 0) I = { ...I, gas: 0, brake: Math.max(I.brake, clamp(over / 2, 0, 1)) }; } else this.eased = false; // too fast for what is coming: Easy brakes in good time, Normal only to save you from the worst
+    if (this.help) { const v = this.v, near = this.help.near; let over = 0; for (let q = 0; q < 300; q += q < 40 ? 5 : 15) over = Math.max(over, v - Math.sqrt(R.val(R.T.safe, this.s + q) ** 2 * near + 2 * 9.5 * Math.max(0, q - v * .12))); this.eased = over > 0; if (over > 0) I = { ...I, gas: 0, brake: Math.max(I.brake, clamp(over / 2, 0, 1)) }; } else this.eased = false; // too fast for what is coming: Easy brakes in good time, the others only to save you from the worst
     const mu = this.ground === 'grass' ? .5 : this.ground === 'road' ? 1 : .96, most = Math.atan(GRIP * mu), v = this.v;
     this.brake = damp(this.brake, I.brake, I.brake > this.brake ? 9 : 16, dt); this.gas = damp(this.gas, I.brake > .1 ? 0 : I.gas, 11, dt); this.steer = damp(this.steer, I.steer, 14, dt);
     // ---- the lean. A key is only on or off, so with help the bike reads the corner: held, it leans as far as this corner needs and a little more; let go, it eases out
     const free = Math.min(lerp(REACH, .5, clamp((v - 38) / 50, 0, 1)), Math.atan(v * 1.5 / G)), st = this.steer; let to = st * free;
-    if (this.help) { // the bike holds the bend and points along it; the rider's hand moves it across the road. Easy does nearly all of that, Normal wants the corner asked for
-      const easy = this.level === 'easy', k = R.val(R.T.k, this.s + v * .2) * .6 + R.val(R.T.k, this.s + v * .34) * .4, kk = k / Math.max(.4, 1 - k * this.o), sg = Math.sign(k), ask = clamp(st * sg, 0, 1), off = this.yaw - R.yawAt(this.s), e = off - Math.round(off / (Math.PI * 2)) * Math.PI * 2;
-      const idle = (1 - ask) * clamp(Math.abs(Math.atan(v * v * kk / G)) / .15, 0, 1); let across = st * (3.2 + v * .1); const push = across, room = o => R.val(R.T.w, this.s) - .9 - o * this.o, right = room(1) * 1.5, left = -room(-1) * 1.5; if (easy) across = clamp(across, Math.min(left, right), Math.max(left, right)); else across = clamp(across, left - 4.5, right + 4.5); // near the edge it is drawn back
+    if (this.help) { // the bike holds the bend and points along it; the rider's hand moves it across the road. Easy does nearly all of that, the others want the corner asked for
+      const A = this.help, k = R.val(R.T.k, this.s + v * .2) * .6 + R.val(R.T.k, this.s + v * .34) * .4, kk = k / Math.max(.4, 1 - k * this.o), sg = Math.sign(k), ask = clamp(st * sg, 0, 1), off = this.yaw - R.yawAt(this.s), e = off - Math.round(off / (Math.PI * 2)) * Math.PI * 2;
+      const idle = (1 - ask) * clamp(Math.abs(Math.atan(v * v * kk / G)) / .15, 0, 1); let across = st * (3.2 + v * .1); const push = across, room = o => R.val(R.T.w, this.s) - .9 - o * this.o, right = room(1) * 1.5, left = -room(-1) * 1.5; across = A.edge ? clamp(across, left - A.edge, right + A.edge) : clamp(across, Math.min(left, right), Math.max(left, right)); // near the edge it is drawn back
       across = lerp(across, push, idle); // in a corner nobody leans for, the bike runs wide
-      const share = lerp(easy ? .58 : .2, 1, ask), hand = Math.abs(st), pull = lerp(easy ? 1.5 : 1, easy ? 3.4 : 2.7, hand) * (clamp(across / Math.max(v, 8), -.42, .42) - e), soft = lerp(.17, 1.2, hand); to = Math.atan(v * v * kk * share / G) + clamp(Math.atan(v * pull / G), -soft, soft); // hands off, it settles gently and never flicks over to the other side
+      const share = lerp(A.share, 1, ask), hand = Math.abs(st), pull = lerp(A.pull[0], A.pull[1], hand) * (clamp(across / Math.max(v, 8), -.42, .42) - e), soft = lerp(.17, 1.2, hand); to = Math.atan(v * v * kk * share / G) + clamp(Math.atan(v * pull / G), -soft, soft); // hands off, it settles gently and never flicks over to the other side
     }
     to = clamp(to, -most, most); const stiff = lerp(8.2, 5, clamp(v / 85, 0, 1)); this.leanV += (stiff * stiff * (to - this.lean) - 2 * stiff * .92 * this.leanV) * dt; this.leanV = clamp(this.leanV, -3, 3); this.lean += this.leanV * dt;
     if (this.help) this.brake = Math.min(this.brake, 1.06 * Math.sqrt(Math.max(.05, 1.16 - Math.min(1, (Math.tan(this.lean) / (GRIP * mu)) ** 2)))); // and the brakes ease off by themselves before the front goes
