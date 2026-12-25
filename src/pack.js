@@ -2,11 +2,11 @@
 // They ride on rails across and along the road, not on tyres: each follows the best line at its own share of the ideal speed, makes room, and never falls.
 import { clamp, damp, lerp } from './data.js'; import * as R from './track.js'; import { G, GEARS, PULL, POWER, STOP, DRAG } from './ride.js';
 export const TEAMS = [
-  { name: 'MONSOON', no: '8', a: '#0a4f57', b: '#ffd23f', c: '#eef6f4', d: '#17b5a6' },
-  { name: 'HIMGIRI', no: '23', a: '#1c5fc4', b: '#f2f5fa', c: '#ffffff', d: '#0a1c4a' },
-  { name: 'PATANG', no: '32', a: '#b80f22', b: '#f3efe8', c: '#ffffff', d: '#24080c' },
-  { name: 'KAVERI', no: '17', a: '#0b5a3c', b: '#d8e34a', c: '#f4f1ea', d: '#052a1c' },
-  { name: 'TIFFIN', no: '54', a: '#17171b', b: '#f7c52b', c: '#f4f1ea', d: '#8d9298' },
+  { name: 'MONSOON', rider: 'TOOFAN', no: '8', a: '#0a4f57', b: '#ffd23f', c: '#eef6f4', d: '#17b5a6' },
+  { name: 'HIMGIRI', rider: 'YETI', no: '23', a: '#1c5fc4', b: '#f2f5fa', c: '#ffffff', d: '#0a1c4a' },
+  { name: 'PATANG', rider: 'BAAZ', no: '32', a: '#b80f22', b: '#f3efe8', c: '#ffffff', d: '#24080c' },
+  { name: 'KAVERI', rider: 'NAAG', no: '17', a: '#0b5a3c', b: '#d8e34a', c: '#f4f1ea', d: '#052a1c' },
+  { name: 'TIFFIN', rider: 'ROCKET', no: '54', a: '#17171b', b: '#f7c52b', c: '#f4f1ea', d: '#8d9298' },
 ];
 export const LAPS = 2, PACE = { easy: .815, normal: .77, pro: .9 };
 const gap = (a, b) => { const d = R.wrap(a - b); return d > R.LEN / 2 ? d - R.LEN : d; };

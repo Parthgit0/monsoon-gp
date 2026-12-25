@@ -1,6 +1,6 @@
 // The colours of the team, painted by hand. The team is invented: no real maker, sponsor or rider.
 import * as THREE from 'three';
-export const TEAM = { name: 'BIJLI', no: '71', a: '#16123f', b: '#ff7a1a', c: '#f4f1ea', d: '#e8175d' };
+export const TEAM = { name: 'BIJLI', rider: 'VAJRA', no: '71', a: '#16123f', b: '#ff7a1a', c: '#f4f1ea', d: '#e8175d' };
 const tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }, F = "'Avenir Next Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif";
 /** The bike's two sides, 2.3 m long and 1.15 m high each: right side on top. */
 export function livery(k = TEAM, small = false) {

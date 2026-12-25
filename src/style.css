@@ -23,5 +23,7 @@
 
 .gaps { display: none; white-space: pre; font-size: 13px; line-height: 1.35; } .board { position: relative; width: 186px; height: 150px; margin-top: 12px; }
 .board .r { position: absolute; left: 0; top: 0; width: 186px; height: 23px; display: flex; align-items: center; gap: 8px; padding-right: 8px; background: #0b0b1466; font-size: 15px; transition: transform .45s ease; text-shadow: none; } .board .r i { width: 22px; text-align: center; font-style: normal; font-weight: 700; } .board .r u { width: 4px; height: 15px; } .board .r b { display: inline; font-size: 15px; font-weight: 700; flex: 1; line-height: 23px; } .board .r em { font-style: normal; opacity: .9; } .board .r.me { background: #f6f3ece6; color: #16123f; z-index: 1; }
-@media (max-height: 560px), (max-width: 700px) { .board { display: none; } .gaps { display: block; } }
+/* a phone has no room for the board: there, only the riders just ahead and behind */
+.touch .board { display: none; } .touch .gaps { display: block; }
+@media (max-height: 600px) { body:not(.touch) .map { left: 224px; bottom: auto; top: 18px; width: 84px; } body:not(.touch) .board { margin-top: 6px; } }
 @media (max-height: 460px) { .touch .map { left: calc(132px + env(safe-area-inset-left)); top: 14px; bottom: auto; width: 46px; } }
