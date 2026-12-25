@@ -58,8 +58,8 @@ float sunShade(sampler2DShadow m, vec4 sc, float bias, vec2 size, vec3 w, vec3 n
   float k = smoothstep(.86, .98, e); if (k > 0. && lQ.y > .5) s = mix(s, farShade(w, n, phi), k);
   vec2 o = 1. - 2. * floor(fract(gl_FragCoord.xy * .5) * 2.); float sx = s + dFdx(s) * o.x * .5; return clamp(sx + dFdy(sx) * o.y * .5, 0., 1.); } // each block of four pixels shares its findings, so that the scatter does not show as a weave
 #endif`;
-{ const at = C.lights_fragment_begin, a = at.indexOf('getShadow( directionalShadowMap'), b = at.indexOf(': 1.0;', a); if (a < 0) throw new Error('light: three.js changed the sun'); C.lights_fragment_begin = at.slice(0, a) + 'sunShade( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ], directionalLightShadow.shadowBias, directionalLightShadow.shadowMapSize, lW, lN ) ' + at.slice(b); }
-C.lights_fragment_begin = `vec3 lW = cameraPosition - vViewPosition * mat3( viewMatrix ), lN = normal * mat3( viewMatrix ); float lV = 1.;\n` + C.lights_fragment_begin;
+{ const at = C.lights_fragment_begin, a = at.indexOf('getShadow( directionalShadowMap'), b = at.indexOf(': 1.0;', a); if (a < 0) throw new Error('light: three.js changed the sun'); C.lights_fragment_begin = at.slice(0, a) + 'sunShade( directionalShadowMap[ i ], vDirectionalShadowCoord[ i ], directionalLightShadow.shadowBias, directionalLightShadow.shadowMapSize, lW, lN ) * lFl ' + at.slice(b); }
+C.lights_fragment_begin = `vec3 lW = cameraPosition - vViewPosition * mat3( viewMatrix ), lN = normal * mat3( viewMatrix ); float lV = 1., lFl = 1., lGr = 0.;\n#ifdef LIGHT_PARS\n{ vec4 lm = texture(lTown, lUv(lW.xz, 3.)); lGr = lm.a * 64.; if (lAir.y > .5) lFl = clamp(dot(lm.rgb * lm.rgb, vec3(.33)) * 3.2, 0., 1.2) / (1. + pow(max(lW.y - lGr - 11., 0.) / 13., 2.)); }\n#endif\n` + C.lights_fragment_begin;
 // the few real lamp lights share the work with the lamps in the town map
 // (a true loop instead of six written-out copies: every shader builds faster, and by day no lamp is worked out at all; lamps never cast shadows here)
 { const s = C.lights_fragment_begin, a = s.indexOf('#pragma unroll_loop_start'), e = '#pragma unroll_loop_end', b = s.indexOf(e, a) + e.length; if (a < 0 || !s.slice(a, b).includes('getPointLightInfo')) throw new Error('light: three.js changed the lamps'); C.lights_fragment_begin = s.slice(0, a) + `if ( lSh.z > .5 ) for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) { pointLight = pointLights[ i ]; getPointLightInfo( pointLight, geometryPosition, directLight ); directLight.color *= .55; RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }` + s.slice(b); }
@@ -71,7 +71,7 @@ swap('lights_pars_begin', 'return smoothstep( coneCosine, penumbraCosine, angleC
 swap('lights_fragment_maps', 'irradiance += getIBLIrradiance( geometryNormal );', /* glsl */`
   { lV = skySeen(lW, lN); vec4 lB = texture(lTown, lUv(lW.xz + lN.xz * 3.2, 2.)); float hi = exp(-max(lW.y - 5., 0.) * .035);
     irradiance = irradiance * mix(.3, 1., lV) + getIBLIrradiance(geometryNormal) * lV + lSky * (1. - lV) * lQ.w * vec3(1., .95, .87) + mix(vec3(dot(lB.rgb * lB.rgb, vec3(.3, .59, .11))), lB.rgb * lB.rgb, .55) * lSunC * hi * (1. - .45 * max(lN.y, 0.));
-    if (lAir.y > .05) { vec3 g = texture(lTown, lUv(lW.xz + lN.xz * 2.4, 3.)).rgb, o = texture(lTown, lUv(lW.xz - lN.xz * 2.4, 3.)).rgb; float y = max(lW.y - 4., 0.) / 4.5, f = dot(g, g), side = f / (f + dot(o, o) + .002); irradiance += g * g * 5. * lAir.y * (.62 + .38 * lN.y) * (.24 + 1.52 * side * side * (3. - 2. * side)) / (1. + y * y); } }`); // side: which way the light lies, so that faces, coats and cars have a bright and a dark side at night
+    if (lAir.y > .05) { vec3 g = texture(lTown, lUv(lW.xz + lN.xz * 2.4, 3.)).rgb, o = texture(lTown, lUv(lW.xz - lN.xz * 2.4, 3.)).rgb; float y = max(lW.y - lGr - 11., 0.) / 13., f = dot(g, g), side = f / (f + dot(o, o) + .002); irradiance += g * g * 5. * lAir.y * (.62 + .38 * lN.y) * (.24 + 1.52 * side * side * (3. - 2. * side)) / (1. + y * y); } }`); // side: which way the light lies, so that faces, coats and cars have a bright and a dark side at night
 swap('lights_fragment_maps', 'radiance += iblRadiance;', /* glsl */`
   #ifdef STANDARD
   #ifdef USE_CLEARCOAT
@@ -89,5 +89,5 @@ swap('lights_fragment_maps', 'clearcoatRadiance += getIBLRadiance( geometryViewD
 C.opaque_fragment += /* glsl */`
 #if defined(OPAQUE) && defined(STANDARD) && defined(LIGHT_PARS)
   { const vec3 lum = vec3(.3, .59, .11); float all = dot(outgoingLight, lum) + 1e-4; gl_FragColor.a = clamp(dot(reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular, lum) / all, 0., 1.);
-    if (lAir.z > .3) { float f = clamp(dot(material.specularColor, vec3(.333)) * material.dfg.x + material.dfg.y, 0., 1.); gl_FragColor.a = 1. - (lN.y > .85 && lW.y < .6 ? f * (1. - smoothstep(.1, .62, material.roughness) * .55) : 0.); } }
+    if (lAir.z > .3) { float f = clamp(dot(material.specularColor, vec3(.333)) * material.dfg.x + material.dfg.y, 0., 1.); gl_FragColor.a = 1. - (lN.y > .85 && lW.y - lGr < .5 ? f * (1. - smoothstep(.1, .62, material.roughness) * .55) : 0.); } }
 #endif`;
