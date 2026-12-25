@@ -7,7 +7,7 @@ function ribbon(s0, s1, step, rows, extra) { const n = Math.max(1, Math.round((s
 const hook = (m, vertex, frag, uni = {}) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, uni); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${vertex[0]}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertex[1]}`); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${frag[0]}`).replace('#include <map_fragment>', frag[1]).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${frag[2] || ''}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${frag[3] || ''}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${frag[4] || ''}`); }; m.customProgramCacheKey = () => frag[1]; return m; };
 /** Where a corner is, for kerbs and paint: -1 left .. 1 right, felt a little before and after. */
 const bends = (() => { let L; return () => { if (L) return L; L = [new Float32Array(R.N), new Float32Array(R.N)]; for (let i = 0; i < R.N; i++) { const k = R.T.k[i]; if (Math.abs(k) < .0045) continue; const inn = k > 0 ? 1 : 0; for (let j = -7; j <= 7; j++) L[inn][(i + j + R.N) % R.N] = 1; for (let j = -24; j <= 24; j++) if (Math.abs(R.T.k[(i + j + R.N) % R.N]) < .012 && (j < -4 || j > 4)) L[1 - inn][(i + j + R.N) % R.N] = 1; } return L; }; })();
-export const ADS = ['CHAI.DEV', 'KAVERI TYRES', 'BIJLI', 'MONSOON AUDIO', 'NEEM OIL CO.', 'PATANG AIR', 'TIFFIN EXPRESS', 'HIMGIRI WATER'];
+export const ADS = ['CHAI.DEV', 'KAVERI TYRES', 'ZEN', 'MONSOON AUDIO', 'NEEM OIL CO.', 'PATANG AIR', 'TIFFIN EXPRESS', 'HIMGIRI WATER'];
 
 let tuftNear = () => {};
 export async function build(scene, noise) {
