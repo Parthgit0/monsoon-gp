@@ -3,6 +3,7 @@ A browser motorbike game on the Buddh circuit. This is a first test, to find out
 
 - `npm run dev` plays it at http://localhost:5210
 - `node tools/laps.mjs` rides laps without drawing, in under a second
+- `node tools/human.mjs` rides like a person: late, clumsy, keys only. Use it to judge how hard the game is
 - `node tools/ride.mjs [desk|phone|speed]` plays it as a person would; `node tools/shots.mjs` takes pictures
 - `npm run track` rebuilds the track from the map
 

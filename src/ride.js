@@ -5,23 +5,24 @@ export const G = 9.81, GRIP = 1.55 /* sideways g the tyres hold: a lean of 57° 
 export const GEARS = [0, 34, 47, 59, 71, 83, 97]; // where each gear runs out, m/s
 export const REACH = Math.atan(GRIP);
 export class Ride {
-  constructor(say = () => {}) { this.say = say; this.help = true; this.put(-12); }
+  constructor(say = () => {}) { this.say = say; this.level = 'easy'; this.put(-12); }
   put(s, o = 0, v = 0) { const p = R.at(s, o); Object.assign(this, { x: p.x, z: p.z, y: p.y, yaw: p.yaw, v, lean: 0, leanV: 0, side: 0, sideV: 0, pitch: 0, brake: 0, gas: 0, long: 0, gear: 1, rpm: .2, cut: 0, use: 0, front: 0, hot: 0, down: 0, off: 0, scrape: 0, slope: 0, wall: 0, ground: 'road', steer: 0 }); this.i = -1; this.where(); }
   where() { const q = R.locate(this.x, this.z, this.i, this.q ??= {}); this.i = q.i; this.s = q.s; this.o = q.o; }
+  get help() { return this.level !== 'pro'; }
   /** I: { gas 0..1, brake 0..1, steer -1..1 } */
   update(dt, I) {
     if (this.down) return this.slideOn(dt);
     const w = R.val(R.T.w, this.s), a = Math.abs(this.o), was = this.ground; this.ground = a < w ? 'road' : a < w + 1.5 ? 'kerb' : a < w + 4.5 ? 'apron' : 'grass';
+    if (this.help) { const v = this.v, near = this.level === 'easy' ? .93 : 1.12; let over = 0; for (let q = 0; q < 300; q += q < 40 ? 5 : 15) over = Math.max(over, v - Math.sqrt(R.val(R.T.safe, this.s + q) ** 2 * near + 2 * 9.5 * Math.max(0, q - v * .12))); this.eased = over > 0; if (over > 0) I = { ...I, gas: 0, brake: Math.max(I.brake, clamp(over / 2, 0, 1)) }; } else this.eased = false; // too fast for what is coming: Easy brakes in good time, Normal only to save you from the worst
     const mu = this.ground === 'grass' ? .5 : this.ground === 'road' ? 1 : .96, most = Math.atan(GRIP * mu), v = this.v;
     this.brake = damp(this.brake, I.brake, I.brake > this.brake ? 9 : 16, dt); this.gas = damp(this.gas, I.brake > .1 ? 0 : I.gas, 11, dt); this.steer = damp(this.steer, I.steer, 14, dt);
     // ---- the lean. A key is only on or off, so with help the bike reads the corner: held, it leans as far as this corner needs and a little more; let go, it eases out
     const free = Math.min(lerp(REACH, .5, clamp((v - 38) / 50, 0, 1)), Math.atan(v * 1.5 / G)), st = this.steer; let to = st * free;
-    this.held = Math.abs(I.steer) > .5 && Math.sign(I.steer) === Math.sign(this.heldWay || I.steer) ? (this.held || 0) + dt : 0; this.heldWay = I.steer; // how long a key has been down
-    if (this.help) {
-      let k = 0, m = Infinity; for (let j = 0; j < 5; j++) { const c = R.val(R.T.k, this.s + v * j * .11); k += c / 5; if (Math.abs(c) < Math.abs(m)) m = c; } // the road now and in the next half second: k on the whole, m where it bends least, so that the help lets go as the corner opens
-      const want = c => clamp(Math.atan(v * v * c / Math.max(.4, 1 - c * this.o) / G), -most, most), need = want(k), rest = want(m), sg = Math.sign(need) || 1, on = Math.min(1, Math.abs(need) / .14), push = st * sg;
-      const calm = Math.min(most, Math.abs(need) * 1.08 + .16), into = sg * lerp(calm, Math.max(calm, free), smooth(.3, .8, this.held)), away = rest * .1 - sg * free * .7; // a tap follows the corner; keep it down and all the lean there is comes
-      to = lerp(to, push >= 0 ? lerp(rest * .6, into, push) : lerp(rest * .6, away, -push), on);
+    if (this.help) { // the bike holds the bend and points along it; the rider's hand moves it across the road. Easy does nearly all of that, Normal wants the corner asked for
+      const easy = this.level === 'easy', k = R.val(R.T.k, this.s + v * .2) * .6 + R.val(R.T.k, this.s + v * .34) * .4, kk = k / Math.max(.4, 1 - k * this.o), sg = Math.sign(k), ask = clamp(st * sg, 0, 1), off = this.yaw - R.yawAt(this.s), e = off - Math.round(off / (Math.PI * 2)) * Math.PI * 2;
+      const idle = (1 - ask) * clamp(Math.abs(Math.atan(v * v * kk / G)) / .15, 0, 1); let across = st * (3.2 + v * .1); const push = across, room = o => R.val(R.T.w, this.s) - .9 - o * this.o, right = room(1) * 1.5, left = -room(-1) * 1.5; if (easy) across = clamp(across, Math.min(left, right), Math.max(left, right)); else across = clamp(across, left - 2.5, right + 2.5); // near the edge it is drawn back
+      across = lerp(across, push, idle); // in a corner nobody leans for, the bike runs wide
+      const share = lerp(easy ? .58 : .35, 1, ask), hand = Math.abs(st), pull = lerp(1.5, easy ? 3.4 : 3, hand) * (clamp(across / Math.max(v, 8), -.42, .42) - e), soft = lerp(.17, 1.2, hand); to = Math.atan(v * v * kk * share / G) + clamp(Math.atan(v * pull / G), -soft, soft); // hands off, it settles gently and never flicks over to the other side
     }
     to = clamp(to, -most, most); const stiff = lerp(8.2, 5, clamp(v / 85, 0, 1)); this.leanV += (stiff * stiff * (to - this.lean) - 2 * stiff * .92 * this.leanV) * dt; this.leanV = clamp(this.leanV, -3, 3); this.lean += this.leanV * dt;
     if (this.help) this.brake = Math.min(this.brake, 1.06 * Math.sqrt(Math.max(.05, 1.16 - Math.min(1, (Math.tan(this.lean) / (GRIP * mu)) ** 2)))); // and the brakes ease off by themselves before the front goes
@@ -38,7 +39,7 @@ export class Ride {
     this.pitch = damp(this.pitch, this.v < 1 ? 0 : clamp(this.long / 11, -1, 1) * (this.long > 0 ? .07 * smooth(60, 20, v) * this.gas : .035), 6, dt); this.gears(dt);
     // ---- what goes wrong
     this.front = clamp(this.front + (slip > .22 ? slip * 2.1 : -2.4) * dt, 0, 1); if (this.front >= 1) return this.fall('The front let go'); // too much brake at full lean; the squeal is the warning
-    if (this.ground === 'grass') { this.off += dt; if (Math.abs(this.lean) > most * 1.12 && this.off > .3) return this.fall('Too much lean on the grass'); } else this.off = 0;
+    if (this.ground === 'grass') { this.off += dt; if (Math.abs(this.lean) > most * 1.12 && this.off > (this.help ? .7 : .3)) return this.fall('Too much lean on the grass'); } else this.off = 0;
     if (this.ground === 'kerb' && was === 'road') this.say('kerb'); const wall = R.val(R.T.wall[this.o > 0 ? 1 : 0], this.s) - .5; this.wall = Math.max(0, this.wall - dt);
     if (Math.abs(this.o) > wall) { const d = this.yaw - R.yawAt(this.s), into = Math.sin(d) * this.v * Math.sign(this.o), p = R.at(this.s, Math.sign(this.o) * wall); this.x = p.x; this.z = p.z; if (into > 5.5) return this.fall('Into the barrier', true); if (into > 0) { this.yaw = R.yawAt(this.s) - Math.sign(this.o) * .03; this.v *= .94; if (!this.wall) this.say('scrape'); this.wall = .4; } }
     this.scrape = Math.abs(this.lean) > .86 && this.ground !== 'grass' ? 1 : 0; // knee on the ground
@@ -55,6 +56,6 @@ export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); r
 /** Rides by itself, for tests and for the picture behind the menu. nerve: 1 rides to the ideal speeds. keys: only full on or full off, as a keyboard does. */
 export function robot(b, nerve = .93, keys = false) {
   const look = 6 + b.v * .32, t = R.at(b.s + look, R.val(R.T.line, b.s + look)); let d = Math.atan2(t.x - b.x, -(t.z - b.z)) - b.yaw; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; const turn = 2 * Math.sin(d) / look, want = Math.atan(turn * b.v * b.v / G);
-  let steer = clamp((want - b.lean - b.leanV * .12) * 5 + (b.help ? 0 : want / .8), -1, 1); if (keys) steer = Math.abs(steer) < .35 ? 0 : Math.sign(steer);
+  let steer = b.help ? clamp((R.val(R.T.line, b.s + b.v * .45) - b.o) * .5, -1, 1) : clamp((want - b.lean - b.leanV * .12) * 5 + want / .8, -1, 1); if (keys) steer = Math.abs(steer) < .35 ? 0 : Math.sign(steer);
   const v = R.val(R.T.v, b.s + b.v * .12) * nerve, e = v - b.v; return { steer, gas: e > -.3 ? 1 : 0, brake: e < -.8 ? (keys ? 1 : clamp(-e / 2.5, 0, 1)) : 0 };
 }

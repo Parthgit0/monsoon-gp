@@ -10,6 +10,8 @@ export function use(t) {
   for (let i = 0; i < N; i++) { const k = bend(i), out = clamp((Math.abs(k) - .003) / .012, 0, 1); T.wall[0][i] = T.w[i] + 9 + (k > 0 ? out * 17 : 0); T.wall[1][i] = T.w[i] + 9 + (k < 0 ? out * 17 : 0); }
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j += 3) { const g = Math.min((j - i + N) % N, (i - j + N) % N) * DS; if (g < 90) continue; const dx = T.x[j] - T.x[i], dz = T.z[j] - T.z[i], d = Math.hypot(dx, dz); if (d < 75) { const side = dx * T.rx[i] + dz * T.rz[i] > 0 ? 1 : 0; T.wall[side][i] = Math.min(T.wall[side][i], Math.max(T.w[i] + 3, d / 2 - 1.5)); } }
   for (const w of T.wall) { const c = Float64Array.from(w); for (let i = 0; i < N; i++) { let m = 0; for (let k = -10; k <= 10; k++) m += c[(i + k + N) % N]; w[i] = Math.min(m / 21, c[i] + 1); } }
+  // a speed that works from anywhere on the road, not only from the perfect line: what the arrows show and what Easy brakes for
+  T.safe = new Float64Array(N); for (let i = 0; i < N; i++) { let m = 0; for (let j = -3; j <= 3; j++) m = Math.max(m, Math.abs(T.k[(i + j + N) % N])); T.safe[i] = Math.min(T.v[i] * .97, Math.sqrt(1.22 * 9.81 / Math.max(m, 1e-4))); }
   ground();
 }
 export const wrap = s => ((s % LEN) + LEN) % LEN;
