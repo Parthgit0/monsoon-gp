@@ -27,3 +27,4 @@
 .touch .board { display: none; } .touch .gaps { display: block; }
 @media (max-height: 600px) { body:not(.touch) .map { left: 224px; bottom: auto; top: 18px; width: 84px; } body:not(.touch) .board { margin-top: 6px; } }
 @media (max-height: 460px) { .touch .map { left: calc(132px + env(safe-area-inset-left)); top: 14px; bottom: auto; width: 46px; } }
+.menu .row .off { display: none; }
