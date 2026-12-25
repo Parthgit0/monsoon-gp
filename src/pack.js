@@ -13,7 +13,7 @@ const gap = (a, b) => { const d = R.wrap(a - b); return d > R.LEN / 2 ? d - R.LE
 /** The place on the grid; 0 is the front. */
 export const slot = i => ({ s: -9.6 - 9 * i, o: ((i % 3) - 1) * 3.6 });
 export class Pack {
-  constructor() { this.K = null; this.list = TEAMS.map((team, i) => ({ team, i, skill: [.022, .012, 0, -.012, -.026][i], taste: [.5, -.4, .2, -.7, .8][i], down: 0, sd: 1, rx: 0 })); this.level = 'easy'; if (R.T) this.grid(); }
+  constructor() { this.K = null; this.list = TEAMS.map((team, i) => ({ team, i, skill: [.022, .012, 0, -.012, -.026][i], taste: [.5, -.4, .2, -.7, .8][i], down: 0, sd: 1, rx: 0 })); this.level = 'easy'; this.press = 0; if (R.T) this.grid(); }
   /** How sharply the best line itself bends, and how it drifts across the road. */
   line() { if (this.K) return this.K; const N = R.N, x = [], z = [], K = new Float64Array(N), q = {}; for (let i = 0; i < N; i++) { R.at(i * R.DS, R.T.line[i], q); x.push(q.x); z.push(q.z); } const h = 5; for (let i = 0; i < N; i++) { const a = (i + N - h) % N, b = (i + h) % N, y0 = Math.atan2(x[i] - x[a], -(z[i] - z[a])), y1 = Math.atan2(x[b] - x[i], -(z[b] - z[i])); let d = y1 - y0; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; K[i] = d / Math.hypot(x[b] - x[i], z[b] - z[i]); } return this.K = K; }
   start(b, d, o, v) { Object.assign(b, { d, o, v, vo: 0, lean: 0, leanV: 0, side: 0, pitch: 0, brake: 0, gas: 0, gear: 1, rpm: .2, cut: 0, slope: 0, yaw: 0, ground: 'road', done: 0, bump: 0, was: null }); b.gear = Math.max(1, GEARS.findIndex(g => g > v)); this.stand(b); }
@@ -41,9 +41,9 @@ export class Pack {
   }
   /** The player rubs against somebody: both are pushed apart. Answers how hard, 0 if not at all. */
   touch(ride, me, dt) {
-    let hit = 0; if (ride.down) return 0; for (const b of this.list) { const ds = gap(b.d, me.d), dl = b.o - me.o, wide = .62; if (Math.abs(ds) > 1.9 || Math.abs(dl) > wide) continue; const sg = Math.sign(dl) || 1, deep = wide - Math.abs(dl), dv = me.v - b.v;
-      if (ds > .8 && dv > 0) { ride.v -= Math.min(dv, (12 + dv * 5) * dt); hit = Math.max(hit, dv); } const q = R.yawAt(ride.s), push = -sg * deep * Math.min(1, dt * 9); ride.x += Math.cos(q) * push; ride.z += Math.sin(q) * push; ride.where(); b.bump = clamp(b.bump + sg * 9 * dt, -2.2, 2.2); hit = Math.max(hit, .5); }
-    return hit;
+    let hit = 0, near = false; if (ride.down) return 0; for (const b of this.list) { const ds = gap(b.d, me.d), dl = b.o - me.o, wide = .62; if (Math.abs(ds) > 1.9 || Math.abs(dl) > wide) continue; near = true; const sg = Math.sign(dl) || 1, deep = wide - Math.abs(dl), dv = me.v - b.v;
+      if (ds > .8 && dv > 0) { ride.v -= Math.min(dv, (3 + dv * 3) * this.press * dt); hit = Math.max(hit, dv); } const q = R.yawAt(ride.s), push = -sg * deep * Math.min(1, dt * 7) * this.press; ride.x += Math.cos(q) * push; ride.z += Math.sin(q) * push; ride.where(); b.bump = clamp(b.bump + sg * 9 * dt, -2.2, 2.2); hit = Math.max(hit, .5); }
+    this.press = damp(this.press || 0, near ? 1 : 0, near ? 7 : 4, dt); return hit; // the touch builds up over a moment, like two people leaning on each other
   }
   place(d) { return 1 + this.list.filter(b => b.d > d).length; }
 }

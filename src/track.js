@@ -18,7 +18,9 @@ export const wrap = s => ((s % LEN) + LEN) % LEN;
 /** A value read between two points of a list. */
 export const val = (a, s) => { const q = wrap(s) / DS, i = Math.floor(q) % N, f = q - Math.floor(q); return a[i] + (a[(i + 1) % N] - a[i]) * f; };
 export const yawAt = s => { const q = wrap(s) / DS, i = Math.floor(q) % N, f = q - Math.floor(q); let d = T.yaw[(i + 1) % N] - T.yaw[i]; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; return T.yaw[i] + d * f; };
-export function at(s, o = 0, out = {}) { const rx = val(T.rx, s), rz = val(T.rz, s); out.x = val(T.x, s) + rx * o; out.z = val(T.z, s) + rz * o; out.y = height(out.x, out.z); out.yaw = yawAt(s); return out; }
+/** The same, along a smooth curve: whatever rides on it shows no corner at each point. */
+const bow = (a, s) => { const q = wrap(s) / DS, i = Math.floor(q) % N, t = q - Math.floor(q); return cub(a[(i + N - 1) % N], a[i], a[(i + 1) % N], a[(i + 2) % N], t); };
+export function at(s, o = 0, out = {}) { const rx = bow(T.rx, s), rz = bow(T.rz, s); out.x = bow(T.x, s) + rx * o; out.z = bow(T.z, s) + rz * o; out.y = height(out.x, out.z); out.yaw = yawAt(s); return out; }
 /** Which bit of track is nearest. hint: the last index found, so that only the neighbourhood is searched. */
 export function locate(x, z, hint = -1, out = {}) {
   let b = 0, bd = Infinity; const look = i => { const j = (i + N) % N, d = (T.x[j] - x) ** 2 + (T.z[j] - z) ** 2; if (d < bd) { bd = d; b = j; } };
