@@ -18,7 +18,7 @@ export const TIMES = {
 
 // Fetches one photographed sky. Each covers the upper half, sun in the middle, with a small overlap at both ends.
 const PAD = 16 / 4096;
-async function picture(id) {
+async function picture(id) { if (id === 'after') id = 'golden';
   const r = await fetch(`./data/sky-${id}.webp`); if (!r.ok) throw new Error('sky ' + r.status); const b = await r.blob(); let im;
   try { im = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { im = new Image(); im.src = URL.createObjectURL(b); await im.decode(); URL.revokeObjectURL(im.src); }
   const t = new THREE.Texture(im); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t;
