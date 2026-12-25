@@ -9,6 +9,6 @@ A browser motorbike game on the Buddh circuit. This is a first test, to find out
 
 Where things are: `src/ride.js` how the bike rides, `src/track.js` the circuit, `src/land.js` everything round it, `src/machine.js` and `src/body.js` bike and rider, `src/main.js` cameras, controls and laps.
 
-Road, grass, concrete and leather are photographs, and the trees are scans, from [Poly Haven](https://polyhaven.com) (CC0): asphalt_track, withered_grass, sparse_grass, concrete_wall_007, fabric_leather_02, tree_small_02, island_tree_02, jacaranda_tree. `tools/bake.mjs` prepares them. The after-rain sky joins two of its skies, industrial_sunset_puresky and overcast_soil_puresky (`tools/sky.py`).
+Road, grass, concrete and leather are photographs, and the trees are scans, from [Poly Haven](https://polyhaven.com) (CC0): asphalt_track, withered_grass, sparse_grass, concrete_wall_007, fabric_leather_02, tree_small_02, island_tree_02, jacaranda_tree, fir_tree_01. `tools/bake.mjs` prepares them (put the 1k glTF files in `work/ph` first). The after-rain sky joins two of its skies, industrial_sunset_puresky and overcast_soil_puresky (`tools/sky.py`).
 
 Sky, light and finishing pass come from [boris-bikes](https://github.com/terminum-labs/boris-bikes) (MIT). The track's line is © OpenStreetMap contributors (ODbL); its widths and heights, the stands and all brands are made up here. Not connected with any circuit or racing series.
